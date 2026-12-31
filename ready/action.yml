@@ -1,0 +1,65 @@
+name: Check that a repo is ready for the 24dev runner
+description: >-
+  Reads what the runner needs of this repo and reports it to 24dev's site. It
+  rents no machine, and changes nothing here unless `pin` asks for the change it
+  showed. The job needs `id-token: write`, and `actions`, `checks`, `contents`,
+  `pull-requests` and `statuses` to read, and no other permission.
+
+inputs:
+  operator-token:
+    description: >-
+      The token that makes the pass, or nothing where the secret is missing. It
+      is sent to GitHub alone, to ask whether it is valid, whether it has
+      Administration on this repo, when it expires and what this repo's
+      organization allows, and to make the change that `pin` names.
+    required: true
+  pin:
+    description: >-
+      The code of the change that ties this repo's required checks to the Apps
+      that report them, as a run without it showed it. Any other text changes
+      nothing. Empty to only check.
+    default: ""
+  claude-token-present:
+    description: >-
+      Whether the secret with your Claude token is there, `true` or `false`.
+      Never the token.
+    required: true
+  ready-label:
+    description: >-
+      The label that the workflow starts for, which has to be `labels.ready` in
+      `.24dev/config.toml`.
+    required: true
+  human-label:
+    description: >-
+      The label by which the workflow's hourly look tells a pull request that
+      waits for the operator, which has to be `labels.human` in
+      `.24dev/config.toml`.
+    required: true
+  repo-secrets:
+    description: >-
+      The names of your two secrets that a job without the environment `24dev`
+      sees too, with blanks between them, as every branch can read those. Never
+      a token.
+    required: true
+  site:
+    description: >-
+      The address of 24dev's site: https:// and a host, no path.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BASE: ${{ github.event.repository.default_branch }}
+        CLAUDE_TOKEN_PRESENT: ${{ inputs.claude-token-present }}
+        HUMAN_LABEL: ${{ inputs.human-label }}
+        JOB_TOKEN: ${{ github.token }}
+        OPERATOR_TOKEN: ${{ inputs.operator-token }}
+        OWNER_TYPE: ${{ github.event.repository.owner.type }}
+        PIN: ${{ inputs.pin }}
+        PRIVATE: ${{ github.event.repository.private }}
+        READY_LABEL: ${{ inputs.ready-label }}
+        REPO_SECRETS: ${{ inputs.repo-secrets }}
+        SITE: ${{ inputs.site }}
+      run: exec python3 -I "$GITHUB_ACTION_PATH/ready.py"

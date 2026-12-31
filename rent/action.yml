@@ -1,0 +1,48 @@
+name: Rent a machine for the 24dev runner
+description: >-
+  Makes a pass for one job on this repo, asks 24dev for a machine that takes it,
+  waits until GitHub has that machine online, and names the label that job runs
+  on. The job needs `id-token: write` and `actions: read`, no other permission,
+  and `timeout-minutes: 90`, as a job that GitHub cuts would leave the pass
+  behind. Use it once in a run: a second use would give its pass the first one's
+  name and label.
+
+inputs:
+  operator-token:
+    description: >-
+      Your own fine-grained token, limited to this repo, with Administration
+      (read and write), kept as a secret of the environment `24dev`. It is sent
+      to GitHub alone.
+    required: true
+  service:
+    description: >-
+      The address of 24dev's renting service: https:// and a host, no path.
+    required: true
+
+outputs:
+  label:
+    description: >-
+      What the next job's `runs-on` names, alone, to land on the machine. Empty
+      when there is none.
+    value: ${{ steps.rent.outputs.label }}
+  rental:
+    description: The rental's name. Empty when there is none.
+    value: ${{ steps.rent.outputs.rental }}
+  again_s:
+    description: >-
+      Set only when the cloud had no room, where the step ends green: the
+      seconds to let pass before another run asks again.
+    value: ${{ steps.rent.outputs.again_s }}
+
+runs:
+  using: composite
+  steps:
+    - id: rent
+      shell: bash
+      env:
+        JOB_TOKEN: ${{ github.token }}
+        OPERATOR_TOKEN: ${{ inputs.operator-token }}
+        SERVICE: ${{ inputs.service }}
+      # `exec`, as GitHub sends a cancel to the shell alone, which would not
+      # pass it on, and the pass would be left.
+      run: exec python3 -I "$GITHUB_ACTION_PATH/rent.py"

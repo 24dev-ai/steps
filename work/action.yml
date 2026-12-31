@@ -1,0 +1,57 @@
+name: Work on the ready issues
+description: >-
+  Runs 24dev's runner on this repo from the machine that 24dev rented for the
+  job, under the name of 24dev's App: it works the ready issues into merged pull
+  requests, and ends once no work is left or the job's time is nearly up. The job
+  needs `id-token: write`, and no other permission.
+
+inputs:
+  claude-token:
+    description: >-
+      Your Claude token, off `claude setup-token`, or an API key, kept as a
+      secret of the environment `24dev`. It stays on this machine.
+    required: true
+  lanes:
+    description: How many issues the runner works on at once, at most.
+    default: "2"
+  minutes:
+    description: >-
+      How long the job may take, its own `timeout-minutes`, and at least 720. The
+      runner picks no issue in the last six hours of it, and has pushed all of its
+      work and ended before it is up.
+    required: true
+  vault:
+    description: >-
+      The address of 24dev's vault, which gives the job its token for this
+      repo: https:// and a host, no path.
+    required: true
+  version:
+    description: >-
+      The version of 24dev that works here, v1.2.3, the one this step is pinned
+      at.
+    required: true
+
+outputs:
+  left:
+    description: >-
+      Why the runner ended: `idle` with no work left, `limit` on your Claude
+      limit, `day` as the job's time was nearly up, and `halted` or `unread` where
+      you have to look, which fail the job. Nothing where it ended any other way,
+      which fails it too.
+    value: ${{ steps.work.outputs.left }}
+  resets-at:
+    description: When the Claude limit resets, in UTC, where it is known.
+    value: ${{ steps.work.outputs.resets-at }}
+
+runs:
+  using: composite
+  steps:
+    - id: work
+      shell: bash
+      env:
+        CLAUDE_TOKEN: ${{ inputs.claude-token }}
+        LANES: ${{ inputs.lanes }}
+        MINUTES: ${{ inputs.minutes }}
+        VAULT: ${{ inputs.vault }}
+        VERSION: ${{ inputs.version }}
+      run: exec bash "$GITHUB_ACTION_PATH/work.sh"

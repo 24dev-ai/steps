@@ -1,0 +1,21 @@
+name: Say that the 24dev run is over
+description: >-
+  Tells 24dev's renting service that this run is over, so that the machine it
+  rented goes back at once. Use it in the run's last job, on a machine of
+  GitHub's, once the job that rents and the one that works have both ended,
+  however they did. The job needs `id-token: write`, no other permission, and
+  `timeout-minutes: 15`. The step ends green whatever it hears.
+
+inputs:
+  service:
+    description: >-
+      The address of 24dev's renting service: https:// and a host, no path.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SERVICE: ${{ inputs.service }}
+      run: exec python3 -I "$GITHUB_ACTION_PATH/end.py"
